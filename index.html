@@ -14,11 +14,14 @@
   button:disabled { opacity: .5; cursor: default; }
   #result { font-size: 1.6rem; min-height: 2em; text-align: center; }
   #quote { max-width: 480px; margin: 0; text-align: center; font-style: italic; opacity: .85; }
+  #people { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+  #people label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 </style>
 </head>
 <body>
 <main>
   <h1>Quem abre o Jira hoje?</h1>
+  <div id="people"></div>
   <div class="wheel"><canvas id="c" width="960" height="960"></canvas></div>
   <button id="spin">Girar</button>
   <div id="result" aria-live="polite"></div>
@@ -39,30 +42,52 @@ const colors = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6"
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 const r = canvas.width / 2;
-const arc = 2 * Math.PI / names.length;
+const present = new Set(names);
+let active = [...names];
 
-names.forEach((name, i) => {
-  const start = -Math.PI / 2 + i * arc; // segment 0 starts at the top, clockwise
-  ctx.beginPath();
-  ctx.moveTo(r, r);
-  ctx.arc(r, r, r, start, start + arc);
-  ctx.fillStyle = colors[i % colors.length];
-  ctx.fill();
-  ctx.save();
-  ctx.translate(r, r);
-  ctx.rotate(start + arc / 2);
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 52px system-ui";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  ctx.fillText(name, r - 40, 0);
-  ctx.restore();
+function draw() {
+  active = names.filter(n => present.has(n));
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const arc = 2 * Math.PI / active.length;
+  active.forEach((name, i) => {
+    const start = -Math.PI / 2 + i * arc; // segment 0 starts at the top, clockwise
+    ctx.beginPath();
+    ctx.moveTo(r, r);
+    ctx.arc(r, r, r, start, start + arc);
+    ctx.fillStyle = colors[names.indexOf(name) % colors.length];
+    ctx.fill();
+    ctx.save();
+    ctx.translate(r, r);
+    ctx.rotate(start + arc / 2);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 52px system-ui";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, r - 40, 0);
+    ctx.restore();
+  });
+  btn.disabled = active.length === 0;
+}
+
+const people = document.getElementById("people");
+names.forEach(name => {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = true;
+  box.onchange = () => {
+    box.checked ? present.add(name) : present.delete(name);
+    draw();
+  };
+  label.append(box, name);
+  people.append(label);
 });
 
 let rotation = 0;
 const btn = document.getElementById("spin");
 const result = document.getElementById("result");
 const quoteEl = document.getElementById("quote");
+draw();
 
 // Same quote for the whole day: quote id derived from today's date (API has 1454 quotes).
 const day = Math.floor(Date.now() / 86400000);
@@ -72,17 +97,19 @@ const quotePromise = fetch(`https://dummyjson.com/quotes/${day % 1454 + 1}`)
   .catch(() => null);
 
 btn.onclick = () => {
-  const deg = 360 / names.length;
-  const winner = Math.floor(Math.random() * names.length);
+  const deg = 360 / active.length;
+  const winner = Math.floor(Math.random() * active.length);
   const jitter = (Math.random() - 0.5) * deg * 0.8;
   const target = (360 - (winner + 0.5) * deg + jitter + 360) % 360; // rotation that puts winner under the pointer
   rotation += 360 * 6 + ((target - rotation % 360) + 360) % 360;
   btn.disabled = true;
+  people.querySelectorAll("input").forEach(b => b.disabled = true);
   result.textContent = "";
   canvas.style.transform = `rotate(${rotation}deg)`;
   canvas.addEventListener("transitionend", () => {
-    result.textContent = `🎉 ${names[winner]} abre o Jira!`;
+    result.textContent = `🎉 ${active[winner]} abre o Jira!`;
     btn.disabled = false;
+    people.querySelectorAll("input").forEach(b => b.disabled = false);
     rainConfetti();
     quotePromise.then(text => {
       if (!text) return;
