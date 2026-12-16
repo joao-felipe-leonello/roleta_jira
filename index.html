@@ -89,25 +89,15 @@ const result = document.getElementById("result");
 const quoteEl = document.getElementById("quote");
 draw();
 
-const quotes = [
-  ["Tudo vale a pena se a alma não é pequena.", "Fernando Pessoa"],
-  ["No meio do caminho tinha uma pedra.", "Carlos Drummond de Andrade"],
-  ["O que ela quer da gente é coragem.", "Guimarães Rosa"],
-  ["Viver é muito perigoso.", "Guimarães Rosa"],
-  ["Que não seja imortal, posto que é chama, mas que seja infinito enquanto dure.", "Vinicius de Moraes"],
-  ["Tu te tornas eternamente responsável por aquilo que cativas.", "Antoine de Saint-Exupéry"],
-  ["Ao vencedor, as batatas.", "Machado de Assis"],
-  ["Sonho que se sonha só é só um sonho que se sonha só, mas sonho que se sonha junto é realidade.", "Raul Seixas"],
-  ["Quem sabe faz a hora, não espera acontecer.", "Geraldo Vandré"],
-  ["O sertanejo é, antes de tudo, um forte.", "Euclides da Cunha"],
-  ["Eles passarão... Eu passarinho!", "Mario Quintana"],
-  ["Mudam-se os tempos, mudam-se as vontades.", "Luís de Camões"],
-  ["Tudo no mundo começou com um sim.", "Clarice Lispector"],
-  ["É impossível ser feliz sozinho.", "Tom Jobim"],
-];
 const day = Math.floor(Date.now() / 86400000);
-const [quoteText, quoteAuthor] = quotes[day % quotes.length];
-const quotePromise = Promise.resolve(`“${quoteText}” — ${quoteAuthor}`);
+const quotePromise = fetch(`https://dummyjson.com/quotes/${day % 1454 + 1}`)
+  .then(r => r.json())
+  .then(q => fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${encodeURIComponent(q.quote)}`)
+    .then(r => r.json())
+    .then(t => t[0].map(p => p[0]).join(""))
+    .catch(() => q.quote)
+    .then(text => `“${text}” — ${q.author}`))
+  .catch(() => null);
 
 btn.onclick = () => {
   const deg = 360 / active.length;
