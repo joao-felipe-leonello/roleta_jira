@@ -37,7 +37,7 @@ function rainConfetti(ms = 3000) {
   })();
 }
 
-const names = ["Ralph", "Kim", "João", "Ingrid", "Carlos", "Marcelo", "Christian"];
+const names = ["Ralph", "Kim", "João", "Ingrid", "Carlos", "Marcelo", "Chrystian"];
 const colors = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f"];
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
@@ -89,11 +89,14 @@ const result = document.getElementById("result");
 const quoteEl = document.getElementById("quote");
 draw();
 
-// Same quote for the whole day: quote id derived from today's date (API has 1454 quotes).
 const day = Math.floor(Date.now() / 86400000);
 const quotePromise = fetch(`https://dummyjson.com/quotes/${day % 1454 + 1}`)
   .then(r => r.json())
-  .then(q => `“${q.quote}” — ${q.author}`)
+  .then(q => fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${encodeURIComponent(q.quote)}`)
+    .then(r => r.json())
+    .then(t => t[0].map(p => p[0]).join(""))
+    .catch(() => q.quote)
+    .then(text => `“${text}” — ${q.author}`))
   .catch(() => null);
 
 btn.onclick = () => {
