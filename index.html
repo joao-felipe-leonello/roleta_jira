@@ -15,11 +15,13 @@
   #result { font-size: 1.6rem; min-height: 2em; text-align: center; }
   #quote { max-width: 480px; margin: 0; text-align: center; font-style: italic; opacity: .85; }
   #people { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+  #parabens { margin: 0; font-size: 2.6rem; color: #ffc53d; text-align: center; }
   #people label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 </style>
 </head>
 <body>
 <main>
+  <h1 id="parabens">🎂 Parabéns, Ingrid! 🎉</h1>
   <h1>Quem abre o Jira hoje?</h1>
   <div id="people"></div>
   <div class="wheel"><canvas id="c" width="960" height="960"></canvas></div>
@@ -36,6 +38,8 @@ function rainConfetti(ms = 3000) {
     if (Date.now() < end) requestAnimationFrame(frame);
   })();
 }
+
+rainConfetti(Infinity);
 
 const names = ["Ralph", "Kim", "João", "Ingrid", "Carlos", "Marcelo", "Chrystian"];
 const colors = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f"];
